@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f9">
+<title>부가가치세 계산기</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --line: #e7eaf0;
+    --soft: #f7f8fb;
+    --accent: #2563eb;
+    --accent-soft: #eff4ff;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    font-size: 16px;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 36px 16px 56px;
+  }
+  header { margin-bottom: 18px; padding: 0 4px; }
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* 설정 바 */
+  .settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .setting {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .setting > .setting-label { white-space: nowrap; font-weight: 500; }
+  .rate-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 2px 8px;
+  }
+  .rate-box input {
+    width: 44px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--text);
+    font-weight: 600;
+    text-align: right;
+    padding: 3px 0;
+    outline: none;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .rate-box input::-webkit-outer-spin-button,
+  .rate-box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .rate-box input:focus { outline: none; }
+  .rate-box:focus-within { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .rate-box span { color: var(--muted); font-weight: 500; }
+
+  .seg {
+    display: inline-flex;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 2px;
+  }
+  .seg label { position: relative; cursor: pointer; }
+  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .seg span {
+    display: block;
+    padding: 3px 10px;
+    border-radius: 7px;
+    color: var(--muted);
+    font-weight: 500;
+    transition: background .15s, color .15s;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .seg input:checked + span {
+    background: #fff;
+    color: var(--accent);
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(17,24,39,.08), 0 0 0 1px var(--line);
+  }
+  .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* 카드 */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 820px) {
+    .grid { grid-template-columns: 1fr 1fr; gap: 20px; }
+    .wrap { padding-top: 44px; }
+    h1 { font-size: 28px; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: 0 1px 2px rgba(17,24,39,.03), 0 10px 28px rgba(17,24,39,.04);
+    display: flex;
+    flex-direction: column;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .card-desc {
+    margin: 2px 0 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 7px;
+  }
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--soft);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 16px;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .input-wrap:focus-within {
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(37,99,235,.1);
+  }
+  .input-wrap input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    outline: none;
+    font: inherit;
+    font-size: clamp(24px, 5.6vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    text-align: right;
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .input-wrap input::placeholder { color: #c3c9d4; font-weight: 600; }
+  .won {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--muted);
+    padding-top: 4px;
+  }
+  .input-hint {
+    margin: 7px 2px 0;
+    min-height: 18px;
+    font-size: 12.5px;
+    color: var(--muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .results {
+    margin-top: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+  }
+  .result-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 0;
+  }
+  .result-row + .result-row { border-top: 1px dashed var(--line); }
+  .result-label { font-size: 14px; font-weight: 600; color: #374151; }
+  .result-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 1px;
+    min-height: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .result-amount {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .result-value {
+    font-size: clamp(18px, 4.4vw, 22px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .result-unit { font-size: 14px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+  .result-row.tax .result-label { color: var(--accent); }
+  .result-row.tax .result-value { color: var(--accent); }
+  .result-row.tax .result-unit { color: var(--accent); }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-btn:hover { border-color: #cfd5df; color: var(--text); background: var(--soft); }
+  .copy-btn:active { transform: translateY(0.5px); }
+  .copy-btn:focus-visible, .reset-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .copy-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .copy-btn.copied { color: var(--accent); border-color: #bfd3fb; background: var(--accent-soft); }
+
+  .card-foot {
+    margin-top: auto;
+    padding-top: 14px;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 0;
+    background: var(--soft);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 8px 13px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .reset-btn:hover { background: #eceff4; color: var(--text); }
+  .reset-btn svg { width: 14px; height: 14px; }
+
+  footer {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 12px;
+    color: #9aa1ad;
+  }
+  @media (max-width: 420px) {
+    .card { padding: 18px; border-radius: 18px; }
+    .settings { gap: 8px 12px; padding: 10px 12px; }
+    .result-value { font-size: 19px; }
+    .copy-btn span { display: none; }
+    .copy-btn { padding: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>부가가치세 계산기</h1>
+    <p class="subtitle">합계금액 또는 공급가액을 입력하면 부가세를 바로 계산합니다.</p>
+  </header>
+
+  <section class="settings" aria-label="계산 설정">
+    <div class="setting">
+      <label class="setting-label" for="rate">세율</label>
+      <div class="rate-box">
+        <input id="rate" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="10" aria-label="세율 (%)">
+        <span>%</span>
+      </div>
+    </div>
+    <div class="setting">
+      <span class="setting-label">단위</span>
+      <div class="seg" role="radiogroup" aria-label="금액 단위">
+        <label><input type="radio" name="unit" value="1" checked><span>1원</span></label>
+        <label><input type="radio" name="unit" value="10"><span>10원</span></label>
+      </div>
+    </div>
+    <div class="setting">
+      <span class="setting-label">끝자리</span>
+      <div class="seg" role="radiogroup" aria-label="세액 끝자리 처리">
+        <label><input type="radio" name="rounding" value="round" checked><span>반올림</span></label>
+        <label><input type="radio" name="rounding" value="floor"><span>내림</span></label>
+        <label><input type="radio" name="rounding" value="ceil"><span>올림</span></label>
+      </div>
+    </div>
+  </section>
+
+  <main class="grid">
+    <!-- 1. 합계금액 → 공급가액 / 부가세액 -->
+    <section class="card" aria-labelledby="card-total-title">
+      <h2 id="card-total-title">합계금액으로 계산</h2>
+      <p class="card-desc">부가세가 포함된 금액에서 공급가액과 부가세를 뽑아냅니다.</p>
+
+      <label class="field-label" for="total-input">합계금액 (부가세 포함)</label>
+      <div class="input-wrap">
+        <input id="total-input" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="total-hint">
+        <span class="won">원</span>
+      </div>
+      <div class="input-hint" id="total-hint" aria-live="polite"></div>
+
+      <div class="results">
+        <div class="result-row">
+          <div>
+            <div class="result-label">공급가액</div>
+            <div class="result-hint" id="total-supply-hint">0원</div>
+          </div>
+          <div class="result-amount">
+            <span class="result-value" id="total-supply">0</span><span class="result-unit">원</span>
+            <button type="button" class="copy-btn" data-target="total-supply" aria-label="공급가액 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+              <span class="copy-text">복사</span>
+            </button>
+          </div>
+        </div>
+        <div class="result-row tax">
+          <div>
+            <div class="result-label">부가세액</div>
+            <div class="result-hint" id="total-tax-hint">0원</div>
+          </div>
+          <div class="result-amount">
+            <span class="result-value" id="total-tax">0</span><span class="result-unit">원</span>
+            <button type="button" class="copy-btn" data-target="total-tax" aria-label="부가세액 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+              <span class="copy-text">복사</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card-foot">
+        <button type="button" class="reset-btn" id="total-reset">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          다시하기
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 공급가액 → 부가세액 / 합계금액 -->
+    <section class="card" aria-labelledby="card-supply-title">
+      <h2 id="card-supply-title">공급가액으로 계산</h2>
+      <p class="card-desc">부가세를 제외한 금액에 부가세를 더해 합계금액을 구합니다.</p>
+
+      <label class="field-label" for="supply-input">공급가액 (부가세 제외)</label>
+      <div class="input-wrap">
+        <input id="supply-input" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="supply-hint">
+        <span class="won">원</span>
+      </div>
+      <div class="input-hint" id="supply-hint" aria-live="polite"></div>
+
+      <div class="results">
+        <div class="result-row">
+          <div>
+            <div class="result-label">합계금액</div>
+            <div class="result-hint" id="supply-total-hint">0원</div>
+          </div>
+          <div class="result-amount">
+            <span class="result-value" id="supply-total">0</span><span class="result-unit">원</span>
+            <button type="button" class="copy-btn" data-target="supply-total" aria-label="합계금액 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+              <span class="copy-text">복사</span>
+            </button>
+          </div>
+        </div>
+        <div class="result-row tax">
+          <div>
+            <div class="result-label">부가세액</div>
+            <div class="result-hint" id="supply-tax-hint">0원</div>
+          </div>
+          <div class="result-amount">
+            <span class="result-value" id="supply-tax">0</span><span class="result-unit">원</span>
+            <button type="button" class="copy-btn" data-target="supply-tax" aria-label="부가세액 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+              <span class="copy-text">복사</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card-foot">
+        <button type="button" class="reset-btn" id="supply-reset">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          다시하기
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer>한국 표준 부가가치세율 10% 기준 · 개인용 계산기</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var state = { rate: 10, unit: 1, rounding: 'round' };
+  var MAX_DIGITS = 15;
+
+  var totalInput = document.getElementById('total-input');
+  var supplyInput = document.getElementById('supply-input');
+  var rateInput = document.getElementById('rate');
+
+  function formatNumber(n) {
+    n = Math.round(n) || 0;
+    return n.toLocaleString('ko-KR');
+  }
+
+  function trimZeros(s) {
+    return s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  }
+
+  // 원 단위 숫자를 '110만 원' 같은 한글 단위로 요약
+  function koreanUnit(n) {
+    n = Math.round(n) || 0;
+    if (n <= 0) return '0원';
+    if (n < 10000) return formatNumber(n) + '원';
+    if (n < 100000000) {
+      var man = Math.round((n / 10000) * 100) / 100;
+      return trimZeros(man.toFixed(2)) + '만 원';
+    }
+    if (n < 1000000000000) {
+      var eok = Math.floor(n / 100000000);
+      var rest = n - eok * 100000000;
+      if (rest === 0) return formatNumber(eok) + '억 원';
+      if (rest < 10000) return formatNumber(eok) + '억 ' + formatNumber(rest) + '원';
+      var man2 = Math.round((rest / 10000) * 100) / 100;
+      return formatNumber(eok) + '억 ' + trimZeros(man2.toFixed(2)) + '만 원';
+    }
+    var jo = Math.floor(n / 1000000000000);
+    var rest2 = n - jo * 1000000000000;
+    var eok2 = Math.floor(rest2 / 100000000);
+    var out = formatNumber(jo) + '조';
+    if (eok2 > 0) out += ' ' + formatNumber(eok2) + '억';
+    return out + ' 원';
+  }
+
+  function digitsOf(el) {
+    var d = el.value.replace(/\D/g, '');
+    return d ? Number(d.slice(0, MAX_DIGITS)) : 0;
+  }
+
+  // 세액을 설정된 단위·끝자리 처리에 맞게 반올림
+  function roundTax(v) {
+    if (!isFinite(v)) return 0;
+    var eps = 1e-9;
+    var q = v / state.unit;
+    var r;
+    if (state.rounding === 'floor') r = Math.floor(q + eps);
+    else if (state.rounding === 'ceil') r = Math.ceil(q - eps);
+    else r = Math.round(q + eps);
+    return r * state.unit;
+  }
+
+  function setResult(id, hintId, value) {
+    var v = Math.max(0, Math.round(value) || 0);
+    document.getElementById(id).textContent = formatNumber(v);
+    document.getElementById(hintId).textContent = koreanUnit(v);
+  }
+
+  function calcFromTotal() {
+    var total = digitsOf(totalInput);
+    var rate = state.rate;
+    var tax = total > 0 && rate > 0 ? roundTax(total * rate / (100 + rate)) : 0;
+    var supply = Math.max(0, total - tax);
+    document.getElementById('total-hint').textContent = total > 0 ? koreanUnit(total) : '';
+    setResult('total-supply', 'total-supply-hint', supply);
+    setResult('total-tax', 'total-tax-hint', tax);
+  }
+
+  function calcFromSupply() {
+    var supply = digitsOf(supplyInput);
+    var rate = state.rate;
+    var tax = supply > 0 && rate > 0 ? roundTax(supply * rate / 100) : 0;
+    var total = supply + tax;
+    document.getElementById('supply-hint').textContent = supply > 0 ? koreanUnit(supply) : '';
+    setResult('supply-total', 'supply-total-hint', total);
+    setResult('supply-tax', 'supply-tax-hint', tax);
+  }
+
+  function calcAll() {
+    calcFromTotal();
+    calcFromSupply();
+  }
+
+  // 입력값을 천 단위 콤마로 포맷 (커서 위치 유지)
+  function formatInput(el) {
+    var raw = el.value;
+    var caret = el.selectionStart != null ? el.selectionStart : raw.length;
+    var digitsBefore = (raw.slice(0, caret).match(/\d/g) || []).length;
+
+    var digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, MAX_DIGITS);
+    var formatted = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    el.value = formatted;
+
+    if (document.activeElement === el) {
+      var pos = 0;
+      if (digitsBefore > 0) {
+        var seen = 0;
+        for (pos = 0; pos < formatted.length; pos++) {
+          if (/\d/.test(formatted.charAt(pos))) {
+            seen++;
+            if (seen === digitsBefore) { pos++; break; }
+          }
+        }
+        if (pos > formatted.length) pos = formatted.length;
+      }
+      try { el.setSelectionRange(pos, pos); } catch (e) {}
+    }
+  }
+
+  totalInput.addEventListener('input', function () { formatInput(totalInput); calcFromTotal(); });
+  supplyInput.addEventListener('input', function () { formatInput(supplyInput); calcFromSupply(); });
+
+  // 세율
+  rateInput.addEventListener('input', function () {
+    if (rateInput.value.trim() === '') return;
+    var v = parseFloat(rateInput.value);
+    if (!isFinite(v) || v < 0) v = 0;
+    if (v > 100) v = 100;
+    state.rate = v;
+    calcAll();
+  });
+  rateInput.addEventListener('blur', function () {
+    if (rateInput.value === '' || !isFinite(parseFloat(rateInput.value))) {
+      rateInput.value = '10';
+      state.rate = 10;
+    } else {
+      state.rate = Math.min(100, Math.max(0, parseFloat(rateInput.value)));
+      rateInput.value = String(state.rate);
+    }
+    calcAll();
+  });
+
+  // 단위 / 끝자리
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="unit"]'), function (r) {
+    r.addEventListener('change', function () {
+      if (r.checked) { state.unit = Number(r.value); calcAll(); }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="rounding"]'), function (r) {
+    r.addEventListener('change', function () {
+      if (r.checked) { state.rounding = r.value; calcAll(); }
+    });
+  });
+
+  // 복사 버튼
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function showCopied(btn, ok) {
+    var textEl = btn.querySelector('.copy-text');
+    if (btn._timer) clearTimeout(btn._timer);
+    btn.classList.toggle('copied', ok);
+    textEl.textContent = ok ? '복사됨' : '실패';
+    btn._timer = setTimeout(function () {
+      btn.classList.remove('copied');
+      textEl.textContent = '복사';
+    }, 1400);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.copy-btn'), function (btn) {
+    btn.addEventListener('click', function () {
+      var el = document.getElementById(btn.getAttribute('data-target'));
+      var text = (el ? el.textContent : '').replace(/[^\d]/g, '');
+      if (!text) text = '0';
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () {
+          showCopied(btn, true);
+        }).catch(function () {
+          showCopied(btn, legacyCopy(text));
+        });
+      } else {
+        showCopied(btn, legacyCopy(text));
+      }
+    });
+  });
+
+  // 초기화
+  document.getElementById('total-reset').addEventListener('click', function () {
+    totalInput.value = '';
+    calcFromTotal();
+    totalInput.focus();
+  });
+  document.getElementById('supply-reset').addEventListener('click', function () {
+    supplyInput.value = '';
+    calcFromSupply();
+    supplyInput.focus();
+  });
+
+  calcAll();
+})();
+</script>
+</body>
+</html>
